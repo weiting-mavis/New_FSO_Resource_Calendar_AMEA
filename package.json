@@ -1,0 +1,12 @@
+{
+  "scripts": {
+    "dev": "npm --prefix fso-pulse run dev",
+    "build": "npm --prefix fso-pulse run build",
+    "lint": "npm --prefix fso-pulse run lint"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-virtual": "^3.15.4",
+    "lucide-react": "^1.95.0"
+  }
+}
