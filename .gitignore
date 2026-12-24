@@ -7,4 +7,3 @@ node_modules/
 dist/
 dist-ssr/
 *.local
-"@ | Set-Content -Path .gitignore -Encoding utf8
