@@ -115,12 +115,6 @@ const monthNames = [
 
 const engineerColors = ['coral', 'blue', 'green', 'purple', 'yellow', 'teal']
 
-const FRI_SAT_HUBS = new Set(['OMAN', 'QATAR', 'ALGERIA', 'EGYPT'])
-
-function getRestDaysForHub(hub: string): number[] {
-  return FRI_SAT_HUBS.has(hub.trim().toUpperCase()) ? [5, 6] : [0, 6]
-}
-
 function toIsoDate(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
