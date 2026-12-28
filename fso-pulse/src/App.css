@@ -996,6 +996,7 @@
 .code-t { color: #4d876b; background: #eaf5ee; }
 .code-mtg { color: #647184; background: #eff1f4; }
 .code-oc { color: #9b763b; background: #fbf3e2; }
+.code-v,
 .code-l,
 .code-cd,
 .code-h,
@@ -2100,7 +2101,7 @@
 }
 
 /* 10. Vacation (Charcoal / Near-Black) */
-.schedule-status {
+.schedule-status.code-v {
   color: #ffffff;
   background: #141920;
 }
