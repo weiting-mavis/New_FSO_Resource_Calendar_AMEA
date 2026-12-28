@@ -996,7 +996,6 @@
 .code-t { color: #4d876b; background: #eaf5ee; }
 .code-mtg { color: #647184; background: #eff1f4; }
 .code-oc { color: #9b763b; background: #fbf3e2; }
-.code-v,
 .code-l,
 .code-cd,
 .code-h,
@@ -2101,7 +2100,7 @@
 }
 
 /* 10. Vacation (Charcoal / Near-Black) */
-.schedule-status.code-v {
+.schedule-status {
   color: #ffffff;
   background: #141920;
 }
@@ -2124,7 +2123,7 @@
   background: #4b5d6b;
 }
 
-/* 14. Bank Holiday (Neutral Gray + Red Text) */
+/* 14. Public Holiday (Neutral Gray + Red Text) */
 .schedule-status.code-h {
   color: #b8141e;
   background: #e5e7eb;
