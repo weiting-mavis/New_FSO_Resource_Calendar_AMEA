@@ -16,6 +16,7 @@ import {
 import { Fragment } from 'react'
 import { supabase, type AvailabilityEntry, type Engineer as EngineerRecord } from './lib/supabase'
 import './App.css'
+import { memo } from 'react'
 
 type Engineer = {
   id: number
@@ -113,6 +114,12 @@ const monthNames = [
 ]
 
 const engineerColors = ['coral', 'blue', 'green', 'purple', 'yellow', 'teal']
+
+const FRI_SAT_HUBS = new Set(['OMAN', 'QATAR', 'ALGERIA', 'EGYPT'])
+
+function getRestDaysForHub(hub: string): number[] {
+  return FRI_SAT_HUBS.has(hub.trim().toUpperCase()) ? [5, 6] : [0, 6]
+}
 
 function toIsoDate(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -230,6 +237,75 @@ function groupDays(
 function getCodeClass(code: string) {
   return `code-${code.toLowerCase().replace(/[^a-z]/g, '')}`
 }
+
+type EngineerRowProps = {
+  engineer: Engineer
+  yearDays: ScheduleDay[]
+  updatesByCell: Map<string, CalendarUpdate>
+  isSelected: boolean
+  onSelect: (id: number) => void
+  onDeleteRow: (id: number) => void
+  onHoverStart: (e: React.MouseEvent<HTMLTableCellElement>, engineer: Engineer) => void
+  onHoverEnd: () => void
+  onOpenCell: (date: string, engineerIds: number[]) => void
+  suppressClickRef: React.MutableRefObject<boolean>
+}
+
+const EngineerRow = memo(function EngineerRow({
+  engineer,
+  yearDays,
+  updatesByCell,
+  isSelected,
+  onSelect,
+  onDeleteRow,
+  onHoverStart,
+  onHoverEnd,
+  onOpenCell,
+  suppressClickRef,
+}: EngineerRowProps) {
+  return (
+    <tr data-engineer-id={engineer.id} className={isSelected ? 'selected-row' : ''}>
+      <th
+        className="engineer-name"
+        scope="row"
+        onMouseEnter={(e) => onHoverStart(e, engineer)}
+        onMouseLeave={onHoverEnd}
+        onMouseDown={onHoverEnd}
+        onClick={() => onSelect(engineer.id)}
+        onDoubleClick={() => {
+          onSelect(engineer.id)
+          onDeleteRow(engineer.id)
+        }}
+      >
+        <span className="engineer-details">
+          <strong>{engineer.name}</strong>
+          <small>{engineer.title}</small>
+        </span>
+      </th>
+      {yearDays.map((day, dayIndex) => {
+        const update = updatesByCell.get(`${engineer.id}:${day.iso}`)
+        const weekend = day.date.getDay() === 0 || day.date.getDay() === 6
+        return (
+          <td className={weekend ? 'weekend-cell' : ''} key={day.iso}>
+            <button
+              className={`schedule-status ${update ? getCodeClass(update.code) : 'empty-status'}`}
+              type="button"
+              data-day-index={dayIndex}
+              title={update ? `${engineer.name} · ${day.iso} · ${update.note}` : `${engineer.name} · ${day.iso} · Add status`}
+              aria-label={update ? `${engineer.name}, ${day.iso}: ${update.code}, ${update.note}` : `${engineer.name}, ${day.iso}: no status`}
+              onClick={() => {
+                if (suppressClickRef.current) return
+                onOpenCell(day.iso, [engineer.id])
+              }}
+            >
+              {update?.code ?? ''}
+            </button>
+          </td>
+        )
+      })}
+    </tr>
+  )
+})
 
 function getErrorMessage(error: unknown) {
   if (error instanceof Error) return error.message
@@ -1259,50 +1335,22 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
                         </th>
                         <td className="hub-section-fill" colSpan={yearDays.length} />
                       </tr>
-                      {!collapsedHubs.has(hub) && hubEngineers.map((engineer) => (
-                        <tr
+{!collapsedHubs.has(hub) && hubEngineers.map((engineer) => (
+                        <EngineerRow
                           key={engineer.id}
-                          data-engineer-id={engineer.id}
-                          className={highlightedEngineerId === engineer.id ? 'selected-row' : ''}
-                        >
-                          <th
-                            className="engineer-name"
-                            scope="row"
-                            onMouseEnter={(e) => scheduleEngineerTooltip(e, engineer)}
-                            onMouseLeave={clearEngineerTooltip}
-                            onMouseDown={clearEngineerTooltip}
-                            onClick={() =>
-                              setHighlightedEngineerId((current) => (current === engineer.id ? null : engineer.id))
-                            }
-                            onDoubleClick={() => {
-                              setHighlightedEngineerId(engineer.id)
-                              openRosterModal('delete', engineer.id)
-                            }}
-                          >
-                            <span className="engineer-details"><strong>{engineer.name}</strong><small>{engineer.title}</small></span>
-                          </th>
-                          {yearDays.map((day, dayIndex) => {
-                            const update = updatesByCell.get(`${engineer.id}:${day.iso}`)
-                            const weekend = day.date.getDay() === 0 || day.date.getDay() === 6
-                            return (
-                              <td className={weekend ? 'weekend-cell' : ''} key={day.iso}>
-                                <button
-                                  className={`schedule-status ${update ? getCodeClass(update.code) : 'empty-status'}`}
-                                  type="button"
-                                  data-day-index={dayIndex}
-                                  title={update ? `${engineer.name} · ${day.iso} · ${update.note}` : `${engineer.name} · ${day.iso} · Add status`}
-                                  aria-label={update ? `${engineer.name}, ${day.iso}: ${update.code}, ${update.note}` : `${engineer.name}, ${day.iso}: no status`}
-                                  onClick={() => {
-                                    if (suppressCellClick.current) return
-                                    openUpdate(day.iso, [engineer.id])
-                                  }}
-                                >
-                                  {update?.code ?? ''}
-                                </button>
-                              </td>
-                            )
-                          })}
-                        </tr>
+                          engineer={engineer}
+                          yearDays={yearDays}
+                          updatesByCell={updatesByCell}
+                          isSelected={highlightedEngineerId === engineer.id}
+                          onSelect={(id) =>
+                            setHighlightedEngineerId((current) => (current === id ? null : id))
+                          }
+                          onDeleteRow={(id) => openRosterModal('delete', id)}
+                          onHoverStart={scheduleEngineerTooltip}
+                          onHoverEnd={clearEngineerTooltip}
+                          onOpenCell={openUpdate}
+                          suppressClickRef={suppressCellClick}
+                        />
                       ))}
                     </Fragment>
                   ))}

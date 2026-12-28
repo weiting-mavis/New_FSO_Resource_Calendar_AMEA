@@ -1738,8 +1738,21 @@
   cursor: pointer;
 }
 
-.schedule-sheet .engineer-name:hover {
-  background: #fff5f3;
+.schedule-sheet tbody tr:not(.selected-row):nth-child(even) .engineer-name:hover,
+.schedule-sheet tbody tr:not(.selected-row) .engineer-name:hover {
+  background: #e4eff9;
+  box-shadow: inset 3px 0 #5b82a8;
+}
+
+.schedule-sheet tbody tr.selected-row .engineer-name,
+.schedule-sheet tbody tr.selected-row:hover .engineer-name {
+  background: #d7e4f0;
+  box-shadow: inset 4px 0 #2f5a87;
+}
+
+.schedule-sheet tbody tr.selected-row .engineer-name:hover {
+  background: #c7d9ea;
+  box-shadow: inset 4px 0 #1e4268;
 }
 
 .engineer-hover-tooltip {
@@ -1748,13 +1761,13 @@
   max-width: min(340px, calc(100vw - 260px));
   padding: 7px 10px;
   border-radius: 6px;
-  background: #1c2a3e;
   color: #fff;
   box-shadow: 0 8px 20px #11203333;
   pointer-events: none;
   transform: translateY(-50%);
   display: grid;
   gap: 2px;
+  background: #2b4159;
 }
 
 .engineer-hover-tooltip strong {
@@ -2012,6 +2025,10 @@
   background: #f1f3f5;
 }
 
+.schedule-sheet tbody td.rest-day-cell {
+  background: #eef4fb;
+}
+
 .schedule-status {
   width: 100%;
   height: 34px;
@@ -2039,11 +2056,14 @@
   height: 34px;
 }
 
+.schedule-sheet {
+  contain: layout style;
+}
+
 .schedule-status.drag-selected {
   position: relative;
   z-index: 1;
   box-shadow: inset 0 0 0 2px #243b53;
-  transition: box-shadow 60ms ease;
 }
 
 /* 1. Services & Support (Sky Blue) */
@@ -2372,15 +2392,74 @@
   }
 }
 
+.schedule-sheet tbody td.weekend-cell {
+  background: #f1f3f5;
+}
+
+.schedule-sheet tbody td.rest-day-cell {
+  background: #e9eff5;
+}
+
 .schedule-sheet tbody tr.selected-row .engineer-name,
 .schedule-sheet tbody tr.selected-row:hover .engineer-name {
-  background: #fdeceb;
-  box-shadow: inset 3px 0 #d95d4a;
+  background: #d7e4f0;
+  box-shadow: inset 4px 0 #2f5a87;
 }
 
 .schedule-sheet tbody tr.selected-row td,
-.schedule-sheet tbody tr.selected-row:hover td,
-.schedule-sheet tbody tr.selected-row td.weekend-cell,
-.schedule-sheet tbody tr.selected-row:hover td.weekend-cell {
-  background: #fff7f6;
+.schedule-sheet tbody tr.selected-row:hover td {
+  background: #eaf1f7;
+  box-shadow: inset 0 -3px 0 #2f5a87;
+}
+
+/* Selected row: empty status cells (base + weekend + rest-day states) */
+.schedule-sheet tbody tr.selected-row :is(
+  td,
+  td.weekend-cell,
+  td.selected-weekend-cell,
+  td.rest-day-cell,
+  td.selected-rest-day
+) .schedule-status.empty-status {
+  --cell-bg: transparent;
+  --cell-shadow: inset 0 -3px 0 #2f5a87;
+
+  background: var(--cell-bg);
+  box-shadow: var(--cell-shadow);
+}
+
+/* Hovering the selected row */
+.schedule-sheet tbody tr.selected-row:hover :is(
+  td,
+  td.weekend-cell,
+  td.selected-weekend-cell,
+  td.rest-day-cell,
+  td.selected-rest-day
+) .schedule-status.empty-status {
+  --cell-shadow: inset 0 -3px 0 #2f5a87;
+}
+
+/* Weekend cells */
+.schedule-sheet tbody tr.selected-row :is(
+  td.weekend-cell,
+  td.selected-weekend-cell
+) .schedule-status.empty-status {
+  --cell-bg: #cfd9e3;
+  --cell-shadow: inset 0 -3px 0 #475569;
+}
+
+/* Rest-day cells */
+.schedule-sheet tbody tr.selected-row :is(
+  td.rest-day-cell,
+  td.selected-rest-day
+) .schedule-status.empty-status {
+  --cell-bg: #c3d7ea;
+  --cell-shadow: inset 0 -3px 0 #2f5a87;
+}
+
+.schedule-sheet tbody tr.selected-row:hover :is(
+  td.rest-day-cell,
+  td.selected-rest-day
+) .schedule-status.empty-status {
+  --cell-bg: #b2cbe3;
+  --cell-shadow: inset 0 -3px 0 #1e4268;
 }
