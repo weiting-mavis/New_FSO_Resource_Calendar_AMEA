@@ -1074,8 +1074,6 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
     const name = newEngineerName.trim()
     const title = newEngineerTitle.trim()
     const email = newEngineerEmail.trim()
-    const selectedHubName = hubOptions.find((hub) => 
-      hub.id === newEngineerHubId)?.name ?? 'No hub assigned'
     if (!name) {
       setRosterError('Enter an engineer name.')
       return
@@ -1094,8 +1092,7 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
           name,
           title: title || null,
           email: email || null,
-          hub_id: newEngineerHubId || null,
-          hub: selectedHubName,
+          hub_id: newEngineerHubId,
         })
       if (error) throw error
 
