@@ -1714,14 +1714,58 @@
 }
 
 .sheet-scroll {
+  position: relative;
   flex: 1;
   max-width: 100%;
   min-height: 0;
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   scroll-behavior: auto;
+  transition: opacity .12s ease;
   scrollbar-color: #b9c1cb #f0f2f4;
   scrollbar-width: thin;
+}
+
+.sheet-scroll.is-loading {
+  overflow: hidden;
+}
+
+.schedule-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-center-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: transparent;
+  color: #647082;
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.sheet-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #dfe4e9;
+  border-top-color: #e67b64;
+  border-radius: 50%;
+  animation: sheet-spin .75s linear infinite;
+}
+
+@keyframes sheet-spin {
+  to { transform: rotate(360deg); }
 }
 
 .schedule-sheet {
@@ -1968,7 +2012,7 @@
 .schedule-sheet .engineer-name {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 5;
   width: 218px;
   min-width: 218px;
   height: 35px;
@@ -2462,4 +2506,98 @@
 ) .schedule-status.empty-status {
   --cell-bg: #b2cbe3;
   --cell-shadow: inset 0 -3px 0 #1e4268;
+}
+
+.schedule-sheet .date-band th.today-head {
+  color: #fff;
+  background: #e67b64;
+  box-shadow: inset 0 -2px 0 #b84b35;
+}
+
+.schedule-sheet .date-band th.today-head span {
+  color: #fff2ee;
+}
+
+.schedule-sheet tbody td.today-cell {
+  position: relative;
+  background: #fff4f1;
+}
+
+.schedule-sheet tbody tr.selected-row td.today-cell,
+.schedule-sheet tbody tr.selected-row:hover td.today-cell {
+  background: #fdeae5;
+}
+
+.schedule-sheet tbody td.today-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 2px 0 0 #e67b64, inset -2px 0 0 #e67b64;
+}
+
+.schedule-sheet tbody tr.selected-row td.today-cell::after,
+.schedule-sheet tbody tr.selected-row:hover td.today-cell::after {
+  box-shadow: inset 2px 0 0 #e67b64, inset -2px 0 0 #e67b64, inset 0 -3px 0 #2f5a87;
+}
+
+.sheet-scroll {
+  position: relative;
+  flex: 1;
+  max-width: 100%;
+  min-height: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+  scrollbar-color: #b9c1cb #f0f2f4;
+  scrollbar-width: thin;
+}
+
+.sheet-scroll.is-loading {
+  overflow: hidden;
+}
+
+.sheet-loading-overlay {
+  position: sticky;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(
+    90deg,
+    #f9fafc 0%,
+    #f1f4f8 50%,
+    #f9fafc 100%
+  );
+  background-size: 200% 100%;
+  animation: sheet-shimmer 1.3s ease-in-out infinite;
+  color: #465366;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sheet-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #dfe4e9;
+  border-top-color: #e67b64;
+  border-radius: 50%;
+  animation: sheet-spin .75s linear infinite;
+}
+
+@keyframes sheet-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sheet-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

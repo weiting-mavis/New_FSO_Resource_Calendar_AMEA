@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   ChevronDown,
   ChevronLeft,
@@ -121,6 +121,14 @@ function toIsoDate(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+function getTodayIso() {
+  const now = new Date()
+  if (now.getFullYear() !== year) {
+    return `${year}-01-01`
+  }
+  return toIsoDate(now)
+}
+
 function escapeCsvCell(value: string) {
   const safe = value.replace(/"/g, '""')
   return /[",\n\r]/.test(safe) ? `"${safe}"` : safe
@@ -237,6 +245,7 @@ type EngineerRowProps = {
   yearDays: ScheduleDay[]
   updatesByCell: Map<string, CalendarUpdate>
   isSelected: boolean
+  todayIso: string
   onSelect: (id: number) => void
   onDeleteRow: (id: number) => void
   onHoverStart: (e: React.MouseEvent<HTMLTableCellElement>, engineer: Engineer) => void
@@ -250,6 +259,7 @@ const EngineerRow = memo(function EngineerRow({
   yearDays,
   updatesByCell,
   isSelected,
+  todayIso,
   onSelect,
   onDeleteRow,
   onHoverStart,
@@ -279,8 +289,12 @@ const EngineerRow = memo(function EngineerRow({
       {yearDays.map((day, dayIndex) => {
         const update = updatesByCell.get(`${engineer.id}:${day.iso}`)
         const weekend = day.date.getDay() === 0 || day.date.getDay() === 6
+        const isToday = day.iso === todayIso
         return (
-          <td className={weekend ? 'weekend-cell' : ''} key={day.iso}>
+          <td
+            className={[weekend ? 'weekend-cell' : '', isToday ? 'today-cell' : ''].filter(Boolean).join(' ')}
+            key={day.iso}
+          >
             <button
               className={`schedule-status ${update ? getCodeClass(update.code) : 'empty-status'}`}
               type="button"
@@ -424,6 +438,8 @@ function App() {
   const [engineerSearchInput, setEngineerSearchInput] = useState('')
   const [appliedEngineerSearch, setAppliedEngineerSearch] = useState('')
   const sheetScroller = useRef<HTMLDivElement>(null)
+  const hasCenteredInitialRef = useRef(false)
+  const [isScrollReady, setIsScrollReady] = useState(false)
   const scrollAnimationFrame = useRef<number | null>(null)
   const activeDateDrag = useRef<DateDragSelection | null>(null)
   const suppressCellClick = useRef(false)
@@ -434,6 +450,7 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
     left: number
   } | null>(null)
   const hoverTimerRef = useRef<number | null>(null)
+  const [todayIso] = useState<string>(() => getTodayIso())
 
   function scheduleEngineerTooltip(event: React.MouseEvent<HTMLTableCellElement>, engineer: Engineer) {
     if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current)
@@ -458,6 +475,9 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
       if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current)
     }
   }, [])
+
+  // Removed: duplicate effect referenced undeclared `hasCenteredInitialToday`
+  // and competed with the single `useLayoutEffect` scroll-center below.
 
   useEffect(() => {
     const controller = new AbortController()
@@ -496,11 +516,7 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
 
         if (controller.signal.aborted) return
         const databaseUpdates = allEntries.map(mapAvailabilityEntry)
-        setUpdates((current) => {
-          const byCell = new Map(current.map((update) => [`${update.engineerId}:${update.date}`, update]))
-          databaseUpdates.forEach((update) => byCell.set(`${update.engineerId}:${update.date}`, update))
-          return [...byCell.values()]
-        })
+        setUpdates(databaseUpdates)
       } catch (error) {
         if (controller.signal.aborted) return
         setAvailabilityError(error instanceof Error ? error.message : 'Could not load availability entries.')
@@ -569,6 +585,34 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
   }, [reloadEngineers])
 
   const yearDays = useMemo(() => buildYearDays(year), [])
+
+  useLayoutEffect(() => {
+    if (hasCenteredInitialRef.current || loadingEngineers) return
+    const scroller = sheetScroller.current
+    if (!scroller || yearDays.length === 0) return
+
+    const todayIndex = yearDays.findIndex((d) => d.iso === todayIso)
+    if (todayIndex === -1) {
+      hasCenteredInitialRef.current = true
+      setIsScrollReady(true)
+      return
+    }
+
+    const engineerColWidth = 218
+    const dateColWidth = 34
+    const visibleGridWidth = Math.max(0, scroller.clientWidth - engineerColWidth)
+    const todayCenterOffset = todayIndex * dateColWidth + dateColWidth / 2
+    const targetScrollLeft = Math.max(0, todayCenterOffset - visibleGridWidth / 2)
+
+    const prevBehavior = scroller.style.scrollBehavior
+    scroller.style.scrollBehavior = 'auto'
+    scroller.scrollLeft = targetScrollLeft
+    scroller.style.scrollBehavior = prevBehavior
+
+    hasCenteredInitialRef.current = true
+    setIsScrollReady(true)
+  }, [loadingEngineers, todayIso, yearDays])
+
   const monthGroups = useMemo(
     () => groupDays(yearDays, (day) => String(day.month), (day) => monthNames[day.month]),
     [yearDays],
@@ -760,16 +804,21 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
     clearDateDragHighlight()
   }
 
+  const finishDateDragRef = useRef(finishDateDrag)
+  const cancelDateDragRef = useRef(cancelDateDrag)
+  finishDateDragRef.current = finishDateDrag
+  cancelDateDragRef.current = cancelDateDrag
+
   useEffect(() => {
-    const handlePointerUp = () => finishDateDrag()
-    const handlePointerCancel = () => cancelDateDrag()
+    const handlePointerUp = () => finishDateDragRef.current()
+    const handlePointerCancel = () => cancelDateDragRef.current()
     window.addEventListener('pointerup', handlePointerUp)
     window.addEventListener('pointercancel', handlePointerCancel)
     return () => {
       window.removeEventListener('pointerup', handlePointerUp)
       window.removeEventListener('pointercancel', handlePointerCancel)
     }
-  })
+  }, [])
 
   useEffect(() => {
     function handleUndoShortcut(event: KeyboardEvent) {
@@ -1244,23 +1293,32 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
               </div>
             </div>
 
-            <div
-              className="sheet-scroll"
-              ref={sheetScroller}
-              role="region"
-              aria-label="Scrollable 2027 schedule grid"
-              tabIndex={0}
-              onScroll={clearEngineerTooltip}
-              onPointerDown={(event) => {
-                clearEngineerTooltip()
-                startDateDrag(event)
-              }}
-              onPointerMove={extendDateDrag}
-              onPointerUp={finishDateDrag}
-              onPointerCancel={cancelDateDrag}
-              onWheel={cancelSheetScrollAnimation}
-            >
-              <table className="schedule-sheet">
+            <div className="schedule-body">
+              {loadingEngineers && (
+                <div className="sheet-center-loader" role="status" aria-live="polite">
+                  <div className="sheet-spinner" aria-hidden="true" />
+                  <span>Loading data......</span>
+                </div>
+              )}
+              <div
+                className={`sheet-scroll ${loadingEngineers ? 'is-loading' : ''}`}
+                ref={sheetScroller}
+                style={{ opacity: isScrollReady ? 1 : 0 }}
+                aria-busy={loadingEngineers}
+                role="region"
+                aria-label="Scrollable 2027 schedule grid"
+                tabIndex={0}
+                onScroll={clearEngineerTooltip}
+                onPointerDown={(event) => {
+                  clearEngineerTooltip()
+                  startDateDrag(event)
+                }}
+                onPointerMove={extendDateDrag}
+                onPointerUp={finishDateDrag}
+                onPointerCancel={cancelDateDrag}
+                onWheel={cancelSheetScrollAnimation}
+              >
+                <table className="schedule-sheet">
                 <colgroup>
                   <col className="engineer-col" />
                   {yearDays.map((day) => <col className="date-col" key={day.iso} />)}
@@ -1281,17 +1339,26 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
                     ))}
                   </tr>
                   <tr className="date-band">
-                    {yearDays.map((day) => (
-                      <th className={day.date.getDay() === 0 || day.date.getDay() === 6 ? 'weekend-head' : ''} key={day.iso} scope="col">
-                        <span>{day.date.toLocaleDateString('en', { weekday: 'narrow' })}</span>
-                        <b>{day.date.getDate()}</b>
-                      </th>
-                    ))}
+                    {yearDays.map((day) => {
+                      const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6
+                      const isToday = day.iso === todayIso
+                      return (
+                        <th
+                          className={[isWeekend ? 'weekend-head' : '', isToday ? 'today-head' : ''].filter(Boolean).join(' ')}
+                          data-iso={day.iso}
+                          key={day.iso}
+                          scope="col"
+                        >
+                          <span>{day.date.toLocaleDateString('en', { weekday: 'narrow' })}</span>
+                          <b>{day.date.getDate()}</b>
+                        </th>
+                      )
+                    })}
                   </tr>
                 </thead>
                 <tbody>
                   {loadingEngineers && (
-                    <tr><td className="table-state" colSpan={yearDays.length + 1}>Loading the full engineer roster…</td></tr>
+                    <tr><td className="table-state" colSpan={yearDays.length + 1} /></tr>
                   )}
                   {!loadingEngineers && engineersError && (
                     <tr>
@@ -1336,6 +1403,7 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
                           yearDays={yearDays}
                           updatesByCell={updatesByCell}
                           isSelected={highlightedEngineerId === engineer.id}
+                          todayIso={todayIso}
                           onSelect={(id) =>
                             setHighlightedEngineerId((current) => (current === id ? null : id))
                           }
@@ -1363,6 +1431,7 @@ const draggedCells = useRef(new Set<HTMLButtonElement>())
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div className="schedule-footer">
